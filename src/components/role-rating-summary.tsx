@@ -89,9 +89,10 @@ function RatingCard({
           ) : null}
         </>
       )}
-      <p className="mt-2 text-xs text-zinc-500">
-        {summary.reviewCount}{" "}
-        {summary.reviewCount === 1 ? "experiencia" : "experiencias"} · {hint}
+      <p className="mt-2 text-xs text-zinc-600">
+        {summary.reviewCount === 0
+          ? `Todavía no hay experiencias de ${role === "inquilino" ? "inquilinos" : "propietarios"}.`
+          : `${summary.reviewCount} ${summary.reviewCount === 1 ? "experiencia" : "experiencias"} · ${hint}`}
       </p>
       {score === null && writeHref ? (
         <a href={writeHref} className="link-brand mt-3 inline-block text-xs">
@@ -116,12 +117,19 @@ function ScoreValue({
   score: number | null;
   className?: string;
 }) {
+  if (score === null) {
+    return (
+      <p className={`${className} text-lg font-medium tracking-tight text-zinc-800`}>
+        Sin valoraciones
+      </p>
+    );
+  }
   return (
     <p
       className={`${className} text-3xl font-semibold tabular-nums tracking-tight ${scoreClass(score)}`}
     >
-      {score !== null ? score.toFixed(1) : "—"}
-      {score !== null ? <span className="sr-only"> de 5</span> : null}
+      {score.toFixed(1)}
+      <span className="sr-only"> de 5</span>
     </p>
   );
 }

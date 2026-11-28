@@ -110,14 +110,20 @@ export default async function AgencyPage({
   const reviewsForClient = agency.reviews.map((review) => publicReview(review));
 
   const totalReviews = agency.reviews.length;
-  const inquilinoReviews = agency.reviews.filter(
+  const listedReviews = reviewsForCityFilter(reviewsForClient, cityFilter);
+  const inquilinoReviews = listedReviews.visible.filter(
     (review) => review.role === "inquilino",
   ).length;
-  const propietarioReviews = agency.reviews.filter(
+  const propietarioReviews = listedReviews.visible.filter(
     (review) => review.role === "propietario",
   ).length;
+  const listedCount =
+    perspective === "inquilino"
+      ? inquilinoReviews
+      : perspective === "propietario"
+        ? propietarioReviews
+        : listedReviews.visible.length;
   const patterns = summarizeReviewPatterns(agency.reviews);
-  const listedReviews = reviewsForCityFilter(reviewsForClient, cityFilter);
 
   return (
     <PublicShell storage={usingSupabase() ? "supabase" : "memory"}>
@@ -286,10 +292,14 @@ export default async function AgencyPage({
             Registro de experiencias
           </h2>
           <p className="mt-1 text-sm text-zinc-600">
-            {totalReviews}{" "}
-            {totalReviews === 1
-              ? "reseña publicada."
-              : "reseñas publicadas."}
+            {listedCount}{" "}
+            {perspective || cityFilter
+              ? listedCount === 1
+                ? "reseña en esta lista."
+                : "reseñas en esta lista."
+              : listedCount === 1
+                ? "reseña publicada."
+                : "reseñas publicadas."}
             {cityFilter
               ? ` La nota de arriba es de toda la empresa. Abajo, lo contado en ${cityFilter}.`
               : ""}

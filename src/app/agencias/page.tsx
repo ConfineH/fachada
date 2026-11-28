@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BrandRollup } from "@/components/brand-rollup";
 import { AgencyBrowseControls } from "@/components/agency-browse-controls";
 import { AgencyResultList } from "@/components/agency-result-list";
+import { CitySearchNotice } from "@/components/city-search-notice";
 import { PublicShell } from "@/components/public-shell";
 import { parseAgencySort } from "@/lib/domain/agency-browse";
 import { parseReviewOrigin, withReviewOrigin } from "@/lib/domain/review-origin";
@@ -24,10 +25,13 @@ export default async function AgencyRegistryPage({
   const desde = parseReviewOrigin(desdeParam);
   const sort = parseAgencySort(orden);
   const query = q?.trim() ?? "";
-  const agencies = await agencyService.search(query || undefined, {
-    publicOnly: true,
-    sort,
-  });
+  const [agencies, cityOnly] = await Promise.all([
+    agencyService.search(query || undefined, {
+      publicOnly: true,
+      sort,
+    }),
+    query ? agencyService.namesACity(query) : Promise.resolve(false),
+  ]);
   const brands = await agencyService.brandBanners(agencies);
 
   return (
@@ -54,11 +58,14 @@ export default async function AgencyRegistryPage({
           desde={desde}
           placeholder="Nombre de la agencia o ciudad…"
         />
+        {cityOnly ? <CitySearchNotice query={query} /> : null}
         <div className="flex items-end justify-between gap-2">
           <h2 className="text-sm font-medium text-zinc-500">
-            {query
-              ? `Resultados para «${query}»`
-              : "Todas las fichas del archivo"}
+            {cityOnly
+              ? `Inmobiliarias que trabajan en ${query}`
+              : query
+                ? `Resultados para «${query}»`
+                : "Todas las fichas del archivo"}
           </h2>
           <span className="text-sm text-zinc-500">
             {agencies.length} {agencies.length === 1 ? "agencia" : "agencias"}
