@@ -22,8 +22,32 @@ Idealista o rediseñar la integración para no ejecutar código en su sitio.
 Opcional en consola de Idealista, solo para desarrollo local:
 `localStorage.setItem('fachada_api_base','http://localhost:3000')`
 
-Por defecto usa `https://fachada.app` y
-`GET /api/agencies/match?name=`. El badge muestra el motivo
-(«Coincide con … · N experiencias») o «Sin datos Fachada».
+Por defecto usa `https://fachada.app` (no el host antiguo
+`fachada-tau.vercel.app`, que redirige y el navegador corta esa
+petición) y `GET /api/agencies/match?name=`.
+
+El badge distingue cuatro casos y no presenta notas cuando el nombre
+no es una coincidencia exacta y única:
+
+- exacta: «Coincide con … · N experiencias» (o «Sin valoraciones»);
+- probable: «Puede coincidir con …. No atribuimos las reseñas.»;
+- ambigua (más de una ficha): «Varias fichas posibles»;
+- sin datos, o si el texto es una ciudad: «Sin datos Fachada».
+
+### Selectores del anunciante (28 nov 2026)
+
+No se pudo abrir un anuncio real. `www.idealista.com` respondió 403
+(DataDome) a una petición de solo lectura, también con un navegador
+automatizado. Los selectores de `content.js` siguen siendo los del
+prototipo y no están comprobados contra el DOM actual:
+
+- `[data-testid='advertiser-name']`
+- `.professional-name`
+- `a[href*='inmobiliaria']`
+- `.about-advertiser-name`
+
+El primero que tenga texto se usa entero, badge incluido en lecturas
+posteriores solo si el elemento no está marcado. Si Idealista cambió
+el marcado, el badge no aparece.
 
 La API responde con CORS `*` para lectura desde la extensión.

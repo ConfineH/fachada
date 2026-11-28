@@ -150,9 +150,11 @@ export default function PrivacidadPage() {
       <h2>Extensión de navegador</h2>
       <p>
         La extensión solo se ejecuta en páginas de Idealista que tú has
-        abierto. Lee el nombre visible del anunciante, lo envía a Fachada (
-        <code>/api/agencies/match</code>) y muestra un badge con la
-        coincidencia y el enlace a la ficha. No lee tu cuenta de Idealista, no
+        abierto.         Lee el nombre visible del anunciante, lo envía a Fachada (
+        <code>/api/agencies/match</code>) y muestra si hay una coincidencia
+        exacta, un parecido, varias fichas o ningún dato. Solo una
+        coincidencia exacta y única presenta las experiencias de esa ficha.
+        No lee tu cuenta de Idealista, no
         pide contraseña, no scrapea el catálogo de pisos, no modifica envíos
         de formularios y no guarda el historial de navegación en nuestros
         servidores más allá de la consulta de coincidencia (el nombre buscado,
