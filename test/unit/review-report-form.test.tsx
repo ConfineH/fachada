@@ -19,7 +19,7 @@ describe("ReviewReportForm", () => {
 
     render(<ReviewReportForm reviewId="review-1" />);
     await user.click(screen.getByRole("button", { name: "Denunciar" }));
-    await user.type(screen.getByPlaceholderText("Correo de contacto"), "ana@example.com");
+    await user.type(screen.getByLabelText("Correo de contacto"), "ana@example.com");
     await user.click(screen.getByRole("button", { name: "Enviarme código" }));
 
     expect(fetchMock).toHaveBeenCalledWith("/api/auth/request-email-code", {
