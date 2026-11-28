@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -190,14 +191,14 @@ export default async function Home({
             <h2 className="text-2xl font-semibold tracking-tight">
               Preguntas frecuentes
             </h2>
-            <dl className="mt-8 space-y-6">
+            <dl className="mt-8">
               {HOME_FAQS.map((item) => (
-                <div key={item.question}>
+                <Fragment key={item.question}>
                   <dt className="font-semibold text-zinc-900">{item.question}</dt>
-                  <dd className="mt-2 text-sm leading-relaxed text-zinc-600">
+                  <dd className="mb-6 mt-2 text-sm leading-relaxed text-zinc-600">
                     {item.answer}
                   </dd>
-                </div>
+                </Fragment>
               ))}
             </dl>
           </section>

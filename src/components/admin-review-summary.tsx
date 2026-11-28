@@ -7,7 +7,7 @@ import { isResendConfigured } from "@/lib/services/email-provider";
 
 const FIGURES: Array<{ key: keyof ReviewFunnel; label: string }> = [
   { key: "submitted", label: "Enviadas" },
-  { key: "pending", label: "Pendientes" },
+  { key: "pending", label: "Reseñas pendientes" },
   { key: "published", label: "Publicadas" },
   { key: "flagged", label: "Marcadas" },
   { key: "agenciesWithPublishedReview", label: "Fichas con reseña publicada" },
@@ -16,18 +16,21 @@ const FIGURES: Array<{ key: keyof ReviewFunnel; label: string }> = [
 export function AdminReviewSummary({
   funnel,
   origins,
+  openNotices,
 }: {
   funnel: ReviewFunnel;
   origins: ReviewOriginCount[];
+  openNotices: number;
 }) {
   const mailReady = hasPublicContact() && isResendConfigured();
   return (
     <section>
       <h2 className="text-lg font-medium">Cómo van las reseñas</h2>
       <p className="mt-1 text-sm text-zinc-600">
-        Enviadas son todas las que no se han borrado. Pendientes esperan
-        decisión. Publicadas ya salen en la ficha. Marcadas son las que
-        retuviste: no se publican.
+        Enviadas son todas las que no se han borrado. Reseñas pendientes
+        esperan decisión y no incluyen las denuncias de contenido. Publicadas
+        ya salen en la ficha. Marcadas son las que retuviste: no se publican.
+        Denuncias abiertas: {openNotices}. Están listadas más abajo.
       </p>
       <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {FIGURES.map((figure) => (

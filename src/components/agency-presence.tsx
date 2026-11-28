@@ -52,10 +52,10 @@ export function AgencyPresence({
           ))}
           {legalDistinct ? (
             <div>
-              <dt className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-600">
                 Domicilio social
-              </dt>
-              <dd className="mt-1 text-zinc-800">{agency.legalAddress}</dd>
+              </p>
+              <p className="mt-1 text-zinc-800">{agency.legalAddress}</p>
             </div>
           ) : null}
         </div>

@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+
 import type { Agency, AgencyNameAlias } from "@/lib/domain/types";
 import { isConfirmedStreetAddress, publicStreetLine } from "@/lib/domain/agency-presence";
 
@@ -12,42 +14,42 @@ export function AgencyMetadataCard({
 
   return (
     <div className="card-raised p-5">
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+      <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-600">
         Ficha
       </h2>
-      <dl className="mt-4 space-y-3 text-sm">
+      <dl className="mt-4 text-sm">
         {isConfirmedStreetAddress(agency.address) ? (
-          <div>
-            <dt className="text-zinc-500">Oficina principal</dt>
-            <dd className="font-medium text-zinc-900">{publicStreetLine(agency)}</dd>
-          </div>
+          <Fragment>
+            <dt className="text-zinc-600">Oficina principal</dt>
+            <dd className="mb-3 font-medium text-zinc-900">{publicStreetLine(agency)}</dd>
+          </Fragment>
         ) : null}
-        {agency.legalName && (
-          <div>
-            <dt className="text-zinc-500">Razón social</dt>
-            <dd className="font-medium text-zinc-900">{agency.legalName}</dd>
-          </div>
-        )}
-        {agency.cif && (
-          <div>
-            <dt className="text-zinc-500">Identificador fiscal</dt>
-            <dd className="font-mono text-sm text-zinc-900">{agency.cif}</dd>
-          </div>
-        )}
-        {agency.website && (
-          <div>
-            <dt className="text-zinc-500">Web</dt>
-            <dd>
+        {agency.legalName ? (
+          <Fragment>
+            <dt className="text-zinc-600">Razón social</dt>
+            <dd className="mb-3 font-medium text-zinc-900">{agency.legalName}</dd>
+          </Fragment>
+        ) : null}
+        {agency.cif ? (
+          <Fragment>
+            <dt className="text-zinc-600">Identificador fiscal</dt>
+            <dd className="mb-3 font-mono text-sm text-zinc-900">{agency.cif}</dd>
+          </Fragment>
+        ) : null}
+        {agency.website ? (
+          <Fragment>
+            <dt className="text-zinc-600">Web</dt>
+            <dd className="mb-3">
               <a href={agency.website} className="link-brand" target="_blank" rel="noreferrer">
                 {agency.website.replace(/^https?:\/\//, "")}
               </a>
             </dd>
-          </div>
-        )}
-        {portalNames.length > 0 && (
-          <div>
-            <dt className="text-zinc-500">Nombres en anuncios</dt>
-            <dd className="mt-2 flex flex-wrap gap-2">
+          </Fragment>
+        ) : null}
+        {portalNames.length > 0 ? (
+          <Fragment>
+            <dt className="text-zinc-600">Nombres en anuncios</dt>
+            <dd className="mb-3 mt-2 flex flex-wrap gap-2">
               {portalNames.map((alias) => (
                 <span
                   key={alias.id}
@@ -57,8 +59,8 @@ export function AgencyMetadataCard({
                 </span>
               ))}
             </dd>
-          </div>
-        )}
+          </Fragment>
+        ) : null}
       </dl>
     </div>
   );

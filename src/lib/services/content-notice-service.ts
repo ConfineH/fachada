@@ -34,7 +34,7 @@ export class ContentNoticeService {
   async create(
     input: unknown,
     context: { reporterVerified?: boolean; ip?: string } = {},
-  ): Promise<ContentNotice> {
+  ): Promise<ContentNotice & { reporterEmailSent: boolean }> {
     const data = contentNoticeInputSchema.parse(input);
     const review = await this.repo.findReviewById(data.reviewId);
     if (!review || review.deletedAt) throw new ContentNoticeError("Reseña no encontrada");
@@ -101,8 +101,9 @@ export class ContentNoticeService {
       kind: "Aviso de contenido",
       detail: `Sobre la reseña «${review.title}». Referencia ${notice.id}.`,
     });
-    await Promise.allSettled([
-      this.email.sendMessage(
+    let reporterEmailSent = false;
+    try {
+      await this.email.sendMessage(
         notice.reporterEmail,
         `Aviso recibido — ${notice.id}`,
         [
@@ -110,9 +111,12 @@ export class ContentNoticeService {
           `Referencia: ${notice.id}`,
           "La revisará una persona y recibirás una decisión motivada en este correo.",
         ].join("\n"),
-      ),
-    ]);
-    return notice;
+      );
+      reporterEmailSent = true;
+    } catch (error) {
+      console.error("content notice acknowledgement failed", error);
+    }
+    return Object.assign(notice, { reporterEmailSent });
   }
 
   async closeOpenProvisionalNotices(reviewId: string, reason: string) {
