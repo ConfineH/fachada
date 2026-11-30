@@ -60,8 +60,31 @@ describe("ContentNoticeService", () => {
     });
 
     expect(notice.status).toBe("pendiente");
+    expect(notice.reporterEmailSent).toBe(true);
     expect(email.messages[0]?.subject).toContain(notice.id);
     expect((await store.findReviewById(reviewId))?.flagged).toBe(false);
+  });
+
+  it("keeps the notice when the acknowledgement email fails", async () => {
+    const failing = new ContentNoticeService(store, {
+      async sendCode() {},
+      async sendMessage() {
+        throw new Error("smtp down");
+      },
+    });
+    const notice = await failing.create({
+      reviewId,
+      reporterName: "Agencia Ejemplo",
+      reporterEmail: "legal@agencia.example",
+      category: "honor",
+      exactExcerpt: "La comunicación posterior fue lenta",
+      legalReason:
+        "Consideramos inexacta esta afirmación y aportamos el contrato de soporte.",
+      goodFaithAttested: true,
+    });
+    expect(notice.status).toBe("pendiente");
+    expect(notice.reporterEmailSent).toBe(false);
+    expect(await store.listContentNotices()).toHaveLength(1);
   });
 
   it("hides personal data and crime accusations until a person reviews them", async () => {

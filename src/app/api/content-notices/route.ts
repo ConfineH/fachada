@@ -43,6 +43,7 @@ export async function POST(request: Request) {
         id: notice.id,
         status: notice.status,
         acknowledgedAt: notice.acknowledgedAt.toISOString(),
+        reporterEmailSent: notice.reporterEmailSent,
       },
       { status: 201 },
     );

@@ -93,9 +93,9 @@ export function SiteFooter() {
             </ul>
           </div>
         </div>
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-6 text-xs text-zinc-500">
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-6 text-xs text-zinc-600">
             <p>© {new Date().getFullYear()} Fachada. Todos los derechos reservados.</p>
-          <p className="font-semibold uppercase tracking-wider text-zinc-400">
+          <p className="font-semibold uppercase tracking-wider">
             Sin afiliación a portales
           </p>
         </div>

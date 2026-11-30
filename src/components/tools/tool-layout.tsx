@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 
 import { Breadcrumbs } from "@/components/breadcrumbs";
@@ -96,12 +97,12 @@ export function ToolLayout({
         </section>
         <section>
           <h2 className="text-lg font-semibold">Preguntas frecuentes</h2>
-          <dl className="mt-4 space-y-5">
+          <dl className="mt-4">
             {tool.faqs.map((item) => (
-              <div key={item.question}>
+              <Fragment key={item.question}>
                 <dt className="font-semibold text-zinc-900">{item.question}</dt>
-                <dd className="mt-1 text-sm leading-relaxed text-zinc-600">{item.answer}</dd>
-              </div>
+                <dd className="mb-5 mt-1 text-sm leading-relaxed text-zinc-600">{item.answer}</dd>
+              </Fragment>
             ))}
           </dl>
         </section>

@@ -293,22 +293,33 @@ export function AccountVerification({
       {step === "code" && (
         <form key="code" onSubmit={verifyCode} className="motion-scale-in space-y-3">
           <p className="text-sm text-zinc-600">
-            Te hemos enviado un código a <strong>{email}</strong>. Caduca en 10
-            minutos.
+            {devCode ? (
+              <>
+                En este entorno no se envía un correo. El código caduca en 10
+                minutos.
+              </>
+            ) : (
+              <>
+                Te hemos enviado un código a <strong>{email}</strong>. Caduca en
+                10 minutos.
+              </>
+            )}
           </p>
           {devCode && (
             <p className="motion-fade-in rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
               Solo en local (sin Resend): tu código es <strong>{devCode}</strong>
             </p>
           )}
-          <input
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            placeholder="Código de 6 dígitos"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            className="input-field"
-          />
+          <label className="block text-sm font-medium text-zinc-800">
+            Código de 6 dígitos
+            <input
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              className="input-field mt-1"
+            />
+          </label>
           <button
             type="submit"
             disabled={loading}

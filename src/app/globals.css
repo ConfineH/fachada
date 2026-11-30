@@ -135,6 +135,15 @@ body {
     transform: scale(0.97);
   }
 
+  .btn-primary:focus-visible,
+  .btn-secondary:focus-visible,
+  .nav-link:focus-visible,
+  .filter-chip:focus-visible,
+  .link-brand:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 3px;
+  }
+
   .link-brand {
     @apply font-medium text-brand;
     transition: color var(--duration-fast) var(--ease-soft);

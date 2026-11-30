@@ -96,7 +96,11 @@ export default async function AdminPage() {
           </p>
         )}
         <div className="space-y-10">
-          <AdminReviewSummary funnel={funnel} origins={funnel.origins} />
+          <AdminReviewSummary
+            funnel={funnel}
+            origins={funnel.origins}
+            openNotices={contentNotices.length}
+          />
           <AdminCreateAgencyForm />
           <AdminMatchProbe />
           <AdminAddAliasForm />

@@ -17,6 +17,7 @@ export function ReviewReportForm({
   const [category, setCategory] = useState<ContentNoticeCategory>("other");
   const [error, setError] = useState("");
   const [reference, setReference] = useState("");
+  const [emailSent, setEmailSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [email, setEmail] = useState("");
   const [sendingCode, setSendingCode] = useState(false);
@@ -36,12 +37,16 @@ export function ReviewReportForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
-      const data = (await response.json()) as { error?: string };
+      const data = (await response.json()) as { error?: string; devCode?: string };
       if (!response.ok) {
         setError(data.error ?? "No se pudo enviar el código.");
         return;
       }
-      setCodeStatus("Te hemos enviado un código a ese correo.");
+      setCodeStatus(
+        data.devCode
+          ? `En este entorno no se envía un correo. El código es ${data.devCode}.`
+          : "Te hemos enviado un código a ese correo.",
+      );
     } catch {
       setError("No se pudo conectar con el servidor.");
     } finally {
@@ -75,11 +80,16 @@ export function ReviewReportForm({
           goodFaithAttested: formData.get("goodFaithAttested") === "on",
         }),
       });
-      const data = (await response.json()) as { id?: string; error?: string };
+      const data = (await response.json()) as {
+        id?: string;
+        error?: string;
+        reporterEmailSent?: boolean;
+      };
       if (!response.ok || !data.id) {
         setError(data.error ?? "No se pudo registrar el aviso.");
         return;
       }
+      setEmailSent(data.reporterEmailSent === true);
       setReference(data.id);
     } catch {
       setError("No se pudo conectar con el servidor.");
@@ -91,8 +101,10 @@ export function ReviewReportForm({
   if (reference) {
     return (
       <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-900">
-        Aviso recibido. Referencia: <strong>{reference}</strong>. Recibirás
-        la decisión motivada por correo.
+        Aviso recibido. Referencia: <strong>{reference}</strong>.{" "}
+        {emailSent
+          ? "Te escribiremos a este correo cuando haya una decisión."
+          : "No hemos podido enviar el acuse por correo. Guarda la referencia."}
       </p>
     );
   }
@@ -125,30 +137,39 @@ export function ReviewReportForm({
             reseña sigue visible.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <input
-              name="reporterName"
-              required
-              maxLength={120}
-              placeholder="Nombre y apellidos"
-              className="input-field"
-            />
-            <input
-              name="reporterEmail"
-              type="email"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="Correo de contacto"
-              className="input-field"
-            />
-            <div className="flex flex-col gap-2 sm:col-span-2 sm:flex-row">
+            <label className="block text-sm font-medium text-zinc-800">
+              Nombre y apellidos
               <input
-                name="emailCode"
-                inputMode="numeric"
-                maxLength={6}
-                placeholder="Código del correo, si no has entrado"
-                className="input-field"
+                name="reporterName"
+                required
+                maxLength={120}
+                autoComplete="name"
+                className="input-field mt-1"
               />
+            </label>
+            <label className="block text-sm font-medium text-zinc-800">
+              Correo de contacto
+              <input
+                name="reporterEmail"
+                type="email"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                autoComplete="email"
+                className="input-field mt-1"
+              />
+            </label>
+            <div className="flex flex-col gap-2 sm:col-span-2 sm:flex-row sm:items-end">
+              <label className="block flex-1 text-sm font-medium text-zinc-800">
+                Código del correo, si no has entrado
+                <input
+                  name="emailCode"
+                  inputMode="numeric"
+                  maxLength={6}
+                  autoComplete="one-time-code"
+                  className="input-field mt-1"
+                />
+              </label>
               <button
                 type="button"
                 onClick={sendCode}
@@ -159,50 +180,61 @@ export function ReviewReportForm({
               </button>
             </div>
           </div>
-          <input
-            name="relationship"
-            maxLength={120}
-            placeholder="Relación con el contenido (opcional)"
-            className="input-field"
-          />
-          <select
-            value={category}
-            onChange={(event) =>
-              setCategory(event.target.value as ContentNoticeCategory)
-            }
-            className="input-field"
-          >
+          <label className="block text-sm font-medium text-zinc-800">
+            Relación con el contenido (opcional)
+            <input
+              name="relationship"
+              maxLength={120}
+              className="input-field mt-1"
+            />
+          </label>
+          <label className="block text-sm font-medium text-zinc-800">
+            Motivo
+            <select
+              value={category}
+              onChange={(event) =>
+                setCategory(event.target.value as ContentNoticeCategory)
+              }
+              className="input-field mt-1"
+            >
             {PUBLIC_NOTICE_REASONS.map(([value, reason]) => (
               <option key={value} value={value}>
                 {reason}
               </option>
             ))}
-          </select>
-          <textarea
-            name="exactExcerpt"
-            required
-            minLength={3}
-            maxLength={500}
-            rows={2}
-            placeholder="Copia el fragmento exacto"
-            className="input-field"
-          />
-          <textarea
-            name="legalReason"
-            required
-            minLength={20}
-            maxLength={2000}
-            rows={4}
-            placeholder="Explica por qué es ilícito o incumple las normas"
-            className="input-field"
-          />
-          <input
-            name="evidenceUrl"
-            type="url"
-            maxLength={500}
-            placeholder="Enlace a pruebas (opcional; evita datos innecesarios)"
-            className="input-field"
-          />
+            </select>
+          </label>
+          <label className="block text-sm font-medium text-zinc-800">
+            Fragmento exacto
+            <textarea
+              name="exactExcerpt"
+              required
+              minLength={3}
+              maxLength={500}
+              rows={2}
+              className="input-field mt-1"
+            />
+          </label>
+          <label className="block text-sm font-medium text-zinc-800">
+            Por qué es ilícito o incumple las normas
+            <textarea
+              name="legalReason"
+              required
+              minLength={20}
+              maxLength={2000}
+              rows={4}
+              className="input-field mt-1"
+            />
+          </label>
+          <label className="block text-sm font-medium text-zinc-800">
+            Enlace a pruebas (opcional)
+            <input
+              name="evidenceUrl"
+              type="url"
+              maxLength={500}
+              className="input-field mt-1"
+            />
+          </label>
           <label className="flex items-start gap-2 text-xs text-zinc-700">
             <input
               name="goodFaithAttested"
