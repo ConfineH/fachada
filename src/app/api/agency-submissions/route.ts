@@ -9,7 +9,10 @@ export async function POST(request: Request) {
     const user = await authService.getUserFromSession(token);
     const body = await request.json();
     const submission = await agencySubmissionService.submit(user, body);
-    return NextResponse.json({ submission }, { status: 201 });
+    const visible = { ...submission };
+    delete visible.pendingReview;
+    delete visible.approvalClaimedAt;
+    return NextResponse.json({ submission: visible }, { status: 201 });
   } catch (error) {
     const message = reviewErrorMessage(error);
     const status = message.includes("verification") ? 401 : 400;

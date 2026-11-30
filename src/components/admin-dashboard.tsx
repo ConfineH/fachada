@@ -588,16 +588,51 @@ export function AdminDashboard({
                       Nota: {submission.note}
                     </p>
                   ) : null}
+                  {typeof submission.pendingReview?.input.narrative === "string" ? (
+                    <p className="mt-2 text-sm text-stone-700">
+                      Reseña en espera: {submission.pendingReview.input.narrative}
+                    </p>
+                  ) : null}
                 </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() =>
-                      runAction("approve-agency-submission", submission.id)
-                    }
-                    className="rounded-lg bg-emerald-700 px-3 py-2 text-sm text-white"
-                  >
-                    Publicar
-                  </button>
+                <div className="flex flex-col items-stretch gap-2">
+                  {submission.homonyms.length > 0 ? (
+                    <>
+                      {submission.homonyms.map((homonym) => (
+                        <button
+                          key={homonym.id}
+                          onClick={() =>
+                            runAction("approve-agency-submission", submission.id, {
+                              decision: "reuse",
+                              agencyId: homonym.id,
+                            })
+                          }
+                          className="rounded-lg bg-emerald-700 px-3 py-2 text-sm text-white"
+                        >
+                          Reutilizar {homonym.name} · {homonym.city}
+                          {homonym.cif ? ` · ${homonym.cif}` : ""}
+                        </button>
+                      ))}
+                      <button
+                        onClick={() =>
+                          runAction("approve-agency-submission", submission.id, {
+                            decision: "create",
+                          })
+                        }
+                        className="rounded-lg border border-emerald-700 px-3 py-2 text-sm text-emerald-800"
+                      >
+                        Crear empresa independiente
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      onClick={() =>
+                        runAction("approve-agency-submission", submission.id)
+                      }
+                      className="rounded-lg bg-emerald-700 px-3 py-2 text-sm text-white"
+                    >
+                      Publicar
+                    </button>
+                  )}
                   <button
                     onClick={() =>
                       runAction("reject-agency-submission", submission.id)

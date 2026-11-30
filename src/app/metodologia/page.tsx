@@ -83,16 +83,23 @@ export default function MetodologiaPage() {
               5. Publicación y revisión
             </h2>
             <p className="mt-2">
-              Fachada aloja la reseña. Si el correo está verificado y el filtro
-              no ve enlaces, teléfonos, documentos, insultos, acusaciones de
-              delito ni nombres de personas, se publica al momento. Si detecta
-              una acusación de delito o un nombre, no se publica y la revisa
-              una persona. Cualquiera puede denunciar un texto. Un aviso por
-              datos personales o por acusación de delito lo oculta hasta esa
-              revisión solo si el correo de quien avisa está verificado. El
-              resto sigue visible. Una crítica no se retira por
-              ser negativa. La decisión se motiva y puede revisarse. La
-              inmobiliaria puede responder.
+              Fachada aloja la reseña. El modo vigente la publica al enviarla:
+              no hay una cola previa para todas las reseñas. Si el correo está
+              verificado y el filtro no ve enlaces, teléfonos, documentos,
+              insultos, acusaciones de delito ni nombres de personas, se
+              publica en ese momento. Si detecta una acusación de delito o un
+              nombre, no se publica y la revisa una persona. Enlaces, teléfonos,
+              documentos e insultos no entran en esa cola: hay que corregirlos
+              antes de enviar. Cualquiera puede denunciar un texto. Un aviso
+              por datos personales, por contenido ofensivo o por acusación de
+              delito lo oculta hasta esa revisión solo si el correo de quien
+              avisa está verificado. El resto de avisos no la ocultan. Si
+              editas la reseña, vuelve a publicarse cuando el texto nuevo pasa
+              el filtro, el correo sigue verificado y no queda un aviso abierto
+              ni una restricción anterior. Un aviso abierto, aunque no hubiera
+              ocultado el original, retiene la edición hasta que se cierra. Una
+              crítica no se retira por ser negativa. La decisión se motiva y
+              puede revisarse. La inmobiliaria puede responder.
             </p>
           </div>
           <div>
@@ -100,10 +107,23 @@ export default function MetodologiaPage() {
               6. Fichas de agencia
             </h2>
             <p className="mt-2">
-              Las altas las revisamos antes de publicar. Un representante puede
-              reclamar la ficha, responder reseñas y completar enlaces a
-              Idealista, Fotocasa o la web. Eso no borra valoraciones de
-              inquilinos o propietarios.
+              Si el nombre coincide de forma exacta con una sola ficha, y la
+              ciudad ya está en esa ficha, el domicilio no contradice el suyo
+              y el CIF no es otro, la reseña se añade a esa ficha. El mismo
+              nombre en otra ciudad, en otro domicilio o con otro CIF puede
+              ser otra empresa: una persona lo revisa antes de atribuir la
+              reseña. Una ficha nueva sale al momento, marcada como
+              provisional, cuando el nombre comercial no es una ciudad, hay
+              una ciudad y un domicilio de calle o el perfil de la agencia en
+              Idealista o Fotocasa, y no hay otra identidad en conflicto. Una
+              búsqueda o un anuncio suelto no identifican la oficina. Si la
+              identidad es dudosa, la coincidencia es ambigua o faltan esos
+              datos, una persona la revisa antes de publicarla. Una web
+              corporativa no distingue una oficina. Eso no cambia cómo se
+              publica o se retira una reseña. Un representante puede reclamar
+              la ficha, responder reseñas y completar enlaces a Idealista,
+              Fotocasa o la web. Eso no borra valoraciones de inquilinos o
+              propietarios.
             </p>
           </div>
           <div id="marca">

@@ -362,6 +362,21 @@ export class MemoryStore implements Repository {
     if (index >= 0) this.submissions[index] = submission;
   }
 
+  async tryClaimAgencySubmission(id: string, now = new Date()) {
+    const submission = this.submissions.find((item) => item.id === id);
+    if (!submission || submission.status !== "pendiente") return false;
+    const claimedAt = submission.approvalClaimedAt?.getTime();
+    if (claimedAt !== undefined && now.getTime() - claimedAt < 120_000) return false;
+    submission.approvalClaimedAt = now;
+    return true;
+  }
+
+  async releaseAgencySubmissionClaim(id: string) {
+    const submission = this.submissions.find((item) => item.id === id);
+    if (!submission || submission.status !== "pendiente") return;
+    submission.approvalClaimedAt = undefined;
+  }
+
   async listReviewsByAgency(agencyId: string) {
     return this.reviews.filter((r) => r.agencyId === agencyId);
   }

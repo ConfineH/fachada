@@ -47,6 +47,7 @@ export async function POST(request: Request) {
     location?: unknown;
     mode?: string;
     targetSlug?: string;
+    decision?: string;
   };
   if (!action) {
     return NextResponse.json({ error: "action required" }, { status: 400 });
@@ -148,7 +149,16 @@ export async function POST(request: Request) {
           review: await adminService.flagReview(id!, String(body.reason ?? "")),
         });
       case "approve-agency-submission": {
-        const agency = await adminService.approveAgencySubmission(id!);
+        const decision = body.decision === "reuse" || body.decision === "create"
+          ? body.decision
+          : undefined;
+        const approval =
+          decision === "reuse" && body.agencyId
+            ? { decision: "reuse" as const, agencyId: body.agencyId }
+            : decision === "create"
+              ? { decision: "create" as const }
+              : undefined;
+        const agency = await adminService.approveAgencySubmission(id!, approval);
         return NextResponse.json({ agency });
       }
       case "reject-agency-submission":

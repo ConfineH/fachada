@@ -42,6 +42,7 @@ export async function POST(request: Request) {
         name: formText(form, "name"),
         city: formText(form, "city"),
         address: formText(form, "address"),
+        idealistaUrl: formText(form, "idealistaUrl"),
       };
     } else {
       body = await request.json();
@@ -50,6 +51,12 @@ export async function POST(request: Request) {
     const result = await provisionalAgencyService.publishWithReview(user, body, {
       evidencePath,
     });
+    if (result.queued || !result.agency || !result.review) {
+      return NextResponse.json(
+        { queued: true, queueReason: result.queueReason },
+        { status: 202 },
+      );
+    }
     return NextResponse.json(
       {
         review: result.review,

@@ -968,6 +968,9 @@ export class SupabaseRepository implements Repository {
       website: submission.website ?? null,
       idealista_url: submission.idealistaUrl ?? null,
       note: submission.note ?? null,
+      ...(submission.pendingReview
+        ? { pending_review: submission.pendingReview }
+        : {}),
       status: submission.status,
       created_at: submission.createdAt.toISOString(),
       resolved_at: submission.resolvedAt?.toISOString() ?? null,
@@ -1004,8 +1007,31 @@ export class SupabaseRepository implements Repository {
         resolved_at: submission.resolvedAt?.toISOString() ?? null,
         created_agency_id: submission.createdAgencyId ?? null,
         created_agency_slug: submission.createdAgencySlug ?? null,
+        approval_claimed_at: submission.approvalClaimedAt?.toISOString() ?? null,
       })
       .eq("id", submission.id);
+    throwIfError(error);
+  }
+
+  async tryClaimAgencySubmission(id: string, now = new Date()) {
+    const stale = new Date(now.getTime() - 120_000).toISOString();
+    const { data, error } = await this.client
+      .from("agency_submissions")
+      .update({ approval_claimed_at: now.toISOString() })
+      .eq("id", id)
+      .eq("status", "pendiente")
+      .or(`approval_claimed_at.is.null,approval_claimed_at.lt.${stale}`)
+      .select("id");
+    throwIfError(error);
+    return (data?.length ?? 0) > 0;
+  }
+
+  async releaseAgencySubmissionClaim(id: string) {
+    const { error } = await this.client
+      .from("agency_submissions")
+      .update({ approval_claimed_at: null })
+      .eq("id", id)
+      .eq("status", "pendiente");
     throwIfError(error);
   }
 
@@ -1227,6 +1253,12 @@ export class SupabaseRepository implements Repository {
       website: (row.website as string) ?? undefined,
       idealistaUrl: (row.idealista_url as string) ?? undefined,
       note: (row.note as string) ?? undefined,
+      pendingReview: row.pending_review
+        ? (row.pending_review as AgencySubmission["pendingReview"])
+        : undefined,
+      approvalClaimedAt: row.approval_claimed_at
+        ? new Date(row.approval_claimed_at as string)
+        : undefined,
       status: row.status as AgencySubmission["status"],
       createdAt: new Date(row.created_at as string),
       resolvedAt: row.resolved_at

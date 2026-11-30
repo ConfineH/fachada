@@ -34,7 +34,17 @@ export type ReviewWithAgency = Review & {
   evidenceUrl?: string;
 };
 
-export type SubmissionWithMeta = AgencySubmission;
+export type SubmissionHomonym = {
+  id: string;
+  name: string;
+  city: string;
+  slug: string;
+  cif?: string;
+};
+
+export type SubmissionWithMeta = AgencySubmission & {
+  homonyms: SubmissionHomonym[];
+};
 export type LocationWithAgency = AgencyLocation & {
   agencyName: string;
   agencySlug: string;
@@ -149,12 +159,33 @@ export class AdminService {
   }
 
   async listPendingAgencySubmissions(): Promise<SubmissionWithMeta[]> {
-    const all = await this.repo.listAgencySubmissions();
-    return all.filter((s) => s.status === "pendiente");
+    const [all, agencies] = await Promise.all([
+      this.repo.listAgencySubmissions(),
+      this.repo.listAgencies(),
+    ]);
+    return all
+      .filter((submission) => submission.status === "pendiente")
+      .map((submission) => ({
+        ...submission,
+        homonyms: submission.pendingReview
+          ? agencies
+              .filter((agency) => companyKey(agency.name) === companyKey(submission.name))
+              .map((agency) => ({
+                id: agency.id,
+                name: agency.name,
+                city: agency.city,
+                slug: agency.slug,
+                cif: agency.cif,
+              }))
+          : [],
+      }));
   }
 
-  async approveAgencySubmission(id: string) {
-    return this.agencySubmissionService.approve(id);
+  async approveAgencySubmission(
+    id: string,
+    approval?: { decision: "reuse"; agencyId: string } | { decision: "create" },
+  ) {
+    return this.agencySubmissionService.approve(id, approval);
   }
 
   async rejectAgencySubmission(id: string) {

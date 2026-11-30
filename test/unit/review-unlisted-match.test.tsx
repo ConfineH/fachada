@@ -61,7 +61,7 @@ function fillRelato() {
 }
 
 describe("unlisted name confirmation", () => {
-  it("stops a second ficha when the name already identifies one", async () => {
+  it("shows a probable ficha and still sends the review for manual intake", async () => {
     sessionStorage.setItem(SESSION_STORAGE_KEY, "token");
     const calls = mockFetch({
       identified: [
@@ -69,7 +69,7 @@ describe("unlisted name confirmation", () => {
           name: "Inmobiliaria Sol",
           slug: "inmobiliaria-sol-madrid",
           city: "Madrid",
-          band: "exact",
+          band: "probable",
         },
       ],
     });
@@ -93,14 +93,9 @@ describe("unlisted name confirmation", () => {
       "href",
       "/agencias/inmobiliaria-sol-madrid#dejar-resena",
     );
-    expect(calls.some((call) => call.url.includes("/nueva-inmobiliaria"))).toBe(false);
-
-    fireEvent.click(screen.getByRole("checkbox", { name: /no es ninguna/i }));
-    fireEvent.click(screen.getByRole("button", { name: /publicar reseña/i }));
-
     expect(await screen.findByText(/reseña enviada/i)).toBeInTheDocument();
     const posted = calls.find((call) => call.url.includes("/nueva-inmobiliaria"));
-    expect(posted?.body).toContain('"confirmNew":true');
+    expect(posted?.body).not.toContain("confirmNew");
     expect(posted?.body).toContain("Sol Gestión");
   });
 

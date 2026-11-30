@@ -8,7 +8,7 @@ import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta(
   "Añadir inmobiliaria y reseña",
-  "Si la inmobiliaria no está en Fachada, puedes crear una ficha provisional y publicar tu experiencia.",
+  "Si la inmobiliaria no está en Fachada, puedes pedir una ficha y publicar tu experiencia.",
   "/inquilinos/anadir",
 );
 
@@ -40,9 +40,13 @@ export default async function AnadirInmobiliariaPage({
           Añádela y escribe tu reseña
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-zinc-600">
-          Hace falta el nombre y la ciudad. La dirección es opcional. La ficha
-          se publica al momento como provisional, pendiente de verificar, y la
-          reseña sale si el texto pasa el filtro y el correo está verificado.
+          Hace falta el nombre y la ciudad. Con un domicilio de calle o el
+          perfil de la agencia en Idealista o Fotocasa, y si ese nombre no
+          pertenece ya a una ficha de la misma ciudad, sale al momento como
+          provisional. El mismo nombre en otra ciudad o en otro domicilio lo
+          revisa una persona. Una búsqueda, un anuncio suelto o una web
+          corporativa no identifican la oficina. La reseña sigue su propio
+          filtro.
         </p>
         <div className="mt-6">
           <ReviewForm

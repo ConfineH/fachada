@@ -29,7 +29,7 @@ import {
   WHOLE_NUMBER_RATING_ERROR,
 } from "@/lib/domain/review-authenticity";
 import { activeReviewForAgency } from "@/lib/domain/review-limits";
-import { nameIsCityLabel, normalizeAgencyName } from "@/lib/domain/match";
+import { nameIsCityLabel } from "@/lib/domain/match";
 import {
   NARRATIVE_MAX_LENGTH,
   NARRATIVE_MIN_LENGTH,
@@ -133,6 +133,7 @@ export function ReviewForm({
   const holdText = [narrative, pros, cons, publicName].join("\n");
   const holdReady = holdSnapshot !== "" && holdSnapshot === holdText;
   const [publishedNow, setPublishedNow] = useState(false);
+  const [queuedFicha, setQueuedFicha] = useState(false);
   const [existingReview, setExistingReview] = useState<{
     moderated: boolean;
     flagged: boolean;
@@ -142,13 +143,13 @@ export function ReviewForm({
   const [newName, setNewName] = useState(unlisted?.name ?? "");
   const [newCity, setNewCity] = useState(unlisted?.city ?? "");
   const [newAddress, setNewAddress] = useState(unlisted?.address ?? "");
+  const [newPortal, setNewPortal] = useState("");
   const [nameHits, setNameHits] = useState<
     Array<{ name: string; slug: string; city: string; band: string }>
   >([]);
   const [nameHints, setNameHints] = useState<
     Array<{ name: string; slug: string; city: string }>
   >([]);
-  const [dismissedNames, setDismissedNames] = useState(false);
   const feedbackRef = useRef<HTMLDivElement>(null);
 
   const reviewCheckKey =
@@ -335,21 +336,8 @@ export function ReviewForm({
         return;
       }
       setNameHints(report.hints);
-      const blocking = report.identified.filter((hit) => {
-        const sameName =
-          normalizeAgencyName(hit.name) === normalizeAgencyName(newName);
-        const sameCity =
-          normalizeAgencyName(hit.city) === normalizeAgencyName(newCity);
-        return !(hit.band === "exact" && sameName && sameCity);
-      });
-      if (blocking.length > 0 && !dismissedNames) {
-        setNameHits(blocking);
-        showError(
-          "form",
-          "Hay fichas que pueden ser esta inmobiliaria. Si no es ninguna, confírmalo antes de crear otra.",
-        );
-        return;
-      }
+      const exact = report.identified.filter((hit) => hit.band === "exact");
+      setNameHits(exact.length === 1 ? [] : report.identified);
     }
     const screen = screenReviewText({
       body: trimmedNarrative,
@@ -386,7 +374,7 @@ export function ReviewForm({
             name: newName.trim(),
             city: newCity.trim(),
             address: newAddress.trim(),
-            confirmNew: dismissedNames,
+            idealistaUrl: newPortal.trim() || undefined,
           }
         : { agencySlug }),
       role,
@@ -468,6 +456,7 @@ export function ReviewForm({
         error?: string;
         review?: { moderated?: boolean };
         agency?: { slug?: string };
+        queued?: boolean;
       } = {};
       try {
         data = raw ? (JSON.parse(raw) as { error?: string }) : {};
@@ -500,6 +489,7 @@ export function ReviewForm({
           "La reseña se ha enviado sin el archivo. Sube una foto de una página, no el contrato entero.",
         );
       }
+      setQueuedFicha(Boolean(data.queued));
       setPublishedNow(Boolean(data.review?.moderated));
       if (data.agency?.slug) setCreatedSlug(data.agency.slug);
       setStep("done");
@@ -540,8 +530,12 @@ export function ReviewForm({
       {unlisted ? (
         <div className="mt-4 space-y-3">
           <p className="text-sm text-zinc-700">
-            Si no está en el archivo, la ficha sale al momento como provisional,
-            pendiente de verificar. La reseña sigue el mismo filtro.
+            Con un domicilio de calle o el perfil de la agencia en Idealista o
+            Fotocasa, y si el nombre no es el de una ficha de esa ciudad, sale
+            al momento como provisional. El mismo nombre en otra ciudad o en
+            otro domicilio lo revisa una persona. Una búsqueda, un anuncio o
+            una web corporativa no identifican la oficina. La reseña sigue su
+            propio filtro.
           </p>
           <label className="block text-sm font-medium text-zinc-900">
             Nombre de la inmobiliaria
@@ -549,7 +543,6 @@ export function ReviewForm({
               value={newName}
               onChange={(event) => {
                 setNewName(event.target.value);
-                setDismissedNames(false);
                 setNameHits([]);
                 setNameHints([]);
               }}
@@ -563,7 +556,6 @@ export function ReviewForm({
               value={newCity}
               onChange={(event) => {
                 setNewCity(event.target.value);
-                setDismissedNames(false);
                 setNameHits([]);
               }}
               required
@@ -575,6 +567,16 @@ export function ReviewForm({
             <input
               value={newAddress}
               onChange={(event) => setNewAddress(event.target.value)}
+              className="input-field mt-1"
+            />
+          </label>
+          <label className="block text-sm font-medium text-zinc-900">
+            Perfil de la agencia en Idealista o Fotocasa (opcional)
+            <input
+              value={newPortal}
+              onChange={(event) => setNewPortal(event.target.value)}
+              inputMode="url"
+              placeholder="https://www.idealista.com/…"
               className="input-field mt-1"
             />
           </label>
@@ -597,15 +599,10 @@ export function ReviewForm({
                   </li>
                 ))}
               </ul>
-              <label className="mt-3 flex items-start gap-2">
-                <input
-                  type="checkbox"
-                  className="mt-0.5"
-                  checked={dismissedNames}
-                  onChange={(event) => setDismissedNames(event.target.checked)}
-                />
-                No es ninguna de estas fichas
-              </label>
+              <p className="mt-2 text-zinc-700">
+                Si no es ninguna, la ficha no se publica sola: una persona la
+                revisa.
+              </p>
             </div>
           ) : null}
         </div>
@@ -996,13 +993,17 @@ export function ReviewForm({
           key="done"
           className="motion-scale-in mt-4 rounded-lg bg-emerald-50 px-3 py-3 text-sm text-emerald-900"
         >
-          <p className="font-medium">Reseña enviada</p>
-          <p className="mt-1">
-            {publishedNow
-              ? "Ya está en la ficha como experiencia declarada. Una prueba solo pasa a experiencia acreditada si una persona la aprueba."
-              : "No se ha publicado. Queda en revisión humana. El estado está en tu cuenta."}
+          <p className="font-medium">
+            {queuedFicha ? "Envío recibido" : "Reseña enviada"}
           </p>
-          {publishedNow && createdSlug ? (
+          <p className="mt-1">
+            {queuedFicha
+              ? "La ficha no se ha publicado. Una persona la revisará. La reseña no sale hasta que esa ficha exista, y entonces se publica o se retiene con las reglas de las reseñas."
+              : publishedNow
+                ? "Ya está en la ficha como experiencia declarada. Una prueba solo pasa a experiencia acreditada si una persona la aprueba."
+                : "No se ha publicado. Queda en revisión humana. El estado está en tu cuenta."}
+          </p>
+          {publishedNow && createdSlug && !queuedFicha ? (
             <a
               href={`/agencias/${createdSlug}${utmQuery}`}
               className="mt-2 inline-flex min-h-11 items-center font-medium underline"

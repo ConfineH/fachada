@@ -75,6 +75,8 @@ export interface Repository {
   listAgencySubmissions(): Promise<AgencySubmission[]>;
   findAgencySubmissionById(id: string): Promise<AgencySubmission | null>;
   updateAgencySubmission(submission: AgencySubmission): Promise<void>;
+  tryClaimAgencySubmission(id: string, now?: Date): Promise<boolean>;
+  releaseAgencySubmissionClaim(id: string): Promise<void>;
 
   listReviewsByAgency(agencyId: string): Promise<Review[]>;
   listReviewsByUser(userId: string): Promise<Review[]>;
