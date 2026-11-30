@@ -8,6 +8,9 @@
 -- 2. Desplegar la aplicación.
 -- Si el despliegue falla, la aplicación anterior sigue operando. No borres
 -- las columnas mientras haya filas con pending_review sin reseña creada.
+-- Si se revierte la aplicación, suspende las aprobaciones de solicitudes
+-- con pending_review hasta recuperar una versión compatible. La aplicación
+-- anterior las aprobaría por el nombre y no crearía la reseña.
 -- Si hay que volver atrás después de aprobar con el código nuevo, no hace
 -- falta quitar las columnas: la aplicación anterior no las lee.
 --

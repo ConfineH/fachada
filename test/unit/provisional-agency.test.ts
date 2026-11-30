@@ -5,7 +5,10 @@ import { REVIEW_TERMS_VERSION } from "@/lib/domain/review-authenticity";
 import { isPublicReview } from "@/lib/domain/review-visibility";
 import { MemoryStore } from "@/lib/repositories/memory-store";
 import { AdminService } from "@/lib/services/admin-service";
-import { AgencySubmissionService } from "@/lib/services/agency-submission-service";
+import {
+  AgencySubmissionError,
+  AgencySubmissionService,
+} from "@/lib/services/agency-submission-service";
 import { ClaimService } from "@/lib/services/claim-service";
 import { ProvisionalAgencyService } from "@/lib/services/provisional-agency-service";
 import { ReviewError, ReviewService } from "@/lib/services/review-service";
@@ -153,6 +156,65 @@ describe("provisional agency from a review", () => {
     const agencies = (await store.listAgencies()).filter((agency) => agency.name === "Oficina Doble");
     expect(agencies).toHaveLength(1);
     expect(await store.listReviewsByAgency(agencies[0].id)).toHaveLength(1);
+  });
+
+  it("does not attach a homonym until the moderator chooses", async () => {
+    const owner = await author();
+    const madrid = opened(
+      await service.publishWithReview(
+        owner,
+        payload({ name: "Norte Gestión", city: "Madrid", address: "Calle Mayor 12" }),
+      ),
+    );
+    madrid.agency.cif = "B11111111";
+    await store.updateAgency(madrid.agency);
+
+    const other = await store.createUser({ email: "luis@gmail.com" });
+    other.emailVerified = true;
+    await store.updateUser(other);
+    const queued = await service.publishWithReview(
+      other,
+      payload({ name: "Norte Gestión", city: "Valencia", address: "Calle Colón 8" }),
+    );
+    expect(queued.queueReason).toBe("identity");
+    const [submission] = (await store.listAgencySubmissions()).filter(
+      (item) => item.city === "Valencia",
+    );
+
+    await expect(admin.approveAgencySubmission(submission.id)).rejects.toBeInstanceOf(
+      AgencySubmissionError,
+    );
+    expect(await store.listReviewsByAgency(madrid.agency.id)).toHaveLength(1);
+
+    const independent = await admin.approveAgencySubmission(submission.id, {
+      decision: "create",
+    });
+    expect(independent.id).not.toBe(madrid.agency.id);
+    expect(independent.city).toBe("Valencia");
+    expect(independent.cif).toBeUndefined();
+    expect(await store.listReviewsByAgency(madrid.agency.id)).toHaveLength(1);
+    const createdReviews = await store.listReviewsByAgency(independent.id);
+    expect(createdReviews).toHaveLength(1);
+
+    const third = await store.createUser({ email: "marta@gmail.com" });
+    third.emailVerified = true;
+    await store.updateUser(third);
+    await service.publishWithReview(
+      third,
+      payload({ name: "Norte Gestión", city: "Bilbao", address: "Gran Vía 4" }),
+    );
+    const bilbao = (await store.listAgencySubmissions()).find((item) => item.city === "Bilbao");
+    const reused = await admin.approveAgencySubmission(bilbao!.id, {
+      decision: "reuse",
+      agencyId: madrid.agency.id,
+    });
+    expect(reused.id).toBe(madrid.agency.id);
+    expect(await store.listReviewsByAgency(madrid.agency.id)).toHaveLength(2);
+    const named = (await store.listAgencies()).filter(
+      (agency) => agency.name === "Norte Gestión",
+    );
+    expect(named).toHaveLength(2);
+    expect(named.map((agency) => agency.cif).filter(Boolean)).toEqual(["B11111111"]);
   });
 
   it("publishes the review on a provisional ficha", async () => {

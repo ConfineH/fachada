@@ -11,6 +11,10 @@ import type { Repository } from "@/lib/repositories/types";
 import type { EmailProvider } from "@/lib/services/email-provider";
 import type { ReviewService } from "@/lib/services/review-service";
 
+export type SubmissionApproval =
+  | { decision: "reuse"; agencyId: string }
+  | { decision: "create" };
+
 export class AgencySubmissionError extends Error {
   constructor(message: string) {
     super(message);
@@ -80,13 +84,27 @@ export class AgencySubmissionService {
     return submission;
   }
 
-  async approve(submissionId: string): Promise<Agency> {
+  async approve(
+    submissionId: string,
+    approval?: SubmissionApproval,
+  ): Promise<Agency> {
     const current = await this.repo.findAgencySubmissionById(submissionId);
     if (!current) throw new AgencySubmissionError("Submission not found");
     const finished = await this.agencyIfAlreadyApproved(current);
     if (finished) return finished;
     if (current.status !== "pendiente") {
       throw new AgencySubmissionError("Submission already resolved");
+    }
+    const homonyms = await this.sameNameAgencies(current.name);
+    const needsChoice = Boolean(current.pendingReview) && homonyms.length > 0;
+    if (needsChoice && !approval) {
+      throw new AgencySubmissionError(
+        "Elige si la reseña reutiliza una ficha existente o abre una empresa independiente.",
+      );
+    }
+    if (approval?.decision === "reuse") {
+      const chosen = await this.repo.findAgencyById(approval.agencyId);
+      if (!chosen) throw new AgencySubmissionError("La ficha elegida no existe.");
     }
     const claimed = await this.repo.tryClaimAgencySubmission(submissionId);
     if (!claimed) {
@@ -99,29 +117,23 @@ export class AgencySubmissionService {
     }
 
     const submission = (await this.repo.findAgencySubmissionById(submissionId)) ?? current;
-    const existing = await this.findSameCompany(submission.name);
+    const chosen =
+      approval?.decision === "reuse"
+        ? await this.repo.findAgencyById(approval.agencyId)
+        : null;
+    const existing =
+      approval?.decision === "create" || needsChoice
+        ? null
+        : await this.findSameCompany(submission.name);
     let createdId: string | null = null;
     let agency: Agency;
     try {
-      if (existing) {
+      if (chosen) {
+        agency = chosen;
+        await this.addOfficeIfNew(chosen, submission);
+      } else if (existing) {
         agency = existing;
-        const locations = await this.repo.listLocationsByAgency(existing.id);
-        if (
-          isConfirmedStreetAddress(submission.address) &&
-          !servesCity(existing, locations, submission.city)
-        ) {
-          const location: AgencyLocation = {
-            id: randomUUID(),
-            agencyId: existing.id,
-            kind: "branch",
-            status: "publicado",
-            address: submission.address.trim(),
-            city: submission.city.trim(),
-            postalCode: submission.postalCode.trim(),
-            createdAt: new Date(),
-          };
-          await this.repo.createLocation(location);
-        }
+        await this.addOfficeIfNew(existing, submission);
       } else {
         agency = await this.createAgencyFromSubmission(submission);
         createdId = agency.id;
@@ -192,10 +204,36 @@ export class AgencySubmissionService {
     return agency;
   }
 
-  private async findSameCompany(name: string) {
+  private async addOfficeIfNew(agency: Agency, submission: AgencySubmission) {
+    const locations = await this.repo.listLocationsByAgency(agency.id);
+    if (
+      !isConfirmedStreetAddress(submission.address) ||
+      servesCity(agency, locations, submission.city)
+    ) {
+      return;
+    }
+    const location: AgencyLocation = {
+      id: randomUUID(),
+      agencyId: agency.id,
+      kind: "branch",
+      status: "publicado",
+      address: submission.address.trim(),
+      city: submission.city.trim(),
+      postalCode: submission.postalCode.trim(),
+      createdAt: new Date(),
+    };
+    await this.repo.createLocation(location);
+  }
+
+  private async sameNameAgencies(name: string) {
     const key = companyKey(name);
     const agencies = await this.repo.listAgencies();
-    return agencies.find((agency) => companyKey(agency.name) === key) ?? null;
+    return agencies.filter((agency) => companyKey(agency.name) === key);
+  }
+
+  private async findSameCompany(name: string) {
+    const [first] = await this.sameNameAgencies(name);
+    return first ?? null;
   }
 
   private async resolveUniqueSlug(base: string) {
