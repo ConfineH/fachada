@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { agencyService } from "@/lib/container";
+import { extensionBadge } from "@/lib/domain/extension-badge";
 import { publicRoleRatings } from "@/lib/domain/ratings";
 
 const corsHeaders = {
@@ -41,15 +42,19 @@ export async function GET(request: Request) {
   });
   const identified = report.identified.map(toPublic);
   const hints = report.hints.map(toPublic);
-  const onlyExact =
-    identified.length === 1 && identified[0]?.band === "exact" ? identified[0] : null;
+  const badge = extensionBadge({
+    cityOnly,
+    identified,
+    query: name,
+  });
 
   return NextResponse.json(
     {
       identified,
       hints,
       cityOnly,
-      match: onlyExact,
+      match: badge.resolution === "exact" ? identified[0] : null,
+      badge,
     },
     { headers: corsHeaders },
   );

@@ -54,6 +54,11 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/extension" className="hover:text-brand">
+                  Extensión para testers
+                </Link>
+              </li>
+              <li>
                 <Link href="/agregar-inmobiliaria" className="hover:text-brand">
                   Sugerir una ficha
                 </Link>
