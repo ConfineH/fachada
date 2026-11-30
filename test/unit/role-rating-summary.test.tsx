@@ -59,6 +59,8 @@ describe("RoleRatingSummary", () => {
 
     expect(fills("Inquilinos")).toEqual(["1", "1", "1", "1", "1"]);
     expect(fills("Propietarios")).toEqual([]);
-    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.getByText("Sin valoraciones")).toBeInTheDocument();
+    expect(screen.getByText("Todavía no hay experiencias de propietarios.")).toBeInTheDocument();
+    expect(screen.queryByText("0.0")).not.toBeInTheDocument();
   });
 });

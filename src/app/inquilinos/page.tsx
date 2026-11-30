@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { AgencyResultList } from "@/components/agency-result-list";
+import { CitySearchNotice } from "@/components/city-search-notice";
 import { PromoVisitBeacon } from "@/components/promo-visit-beacon";
 import { PublicShell } from "@/components/public-shell";
 import { TENANT_TOOLS } from "@/lib/domain/tools/catalog";
@@ -78,6 +79,12 @@ export default async function InquilinosPage({
 
           {query ? (
             <div className="mt-6 space-y-4">
+              {cityOnly ? <CitySearchNotice query={query} /> : null}
+              {cityOnly && agencies.length > 0 ? (
+                <h2 className="text-lg font-semibold tracking-tight text-zinc-900">
+                  Inmobiliarias que trabajan en {query}
+                </h2>
+              ) : null}
               <AgencyResultList
                 agencies={agencies}
                 hrefFor={(agency) =>
@@ -85,10 +92,7 @@ export default async function InquilinosPage({
                 }
                 empty={
                   cityOnly ? (
-                    <p>
-                      «{query}» es una ciudad del archivo, no el nombre de una
-                      inmobiliaria. Busca el nombre comercial.
-                    </p>
+                    <p>No hay fichas que trabajen en {query}.</p>
                   ) : (
                     <div className="space-y-3">
                       <p>No hay una ficha con «{query}».</p>
@@ -112,12 +116,6 @@ export default async function InquilinosPage({
                     Si no está, añádela y escribe tu reseña
                   </Link>
                   .
-                </p>
-              ) : null}
-              {agencies.length > 0 && cityOnly ? (
-                <p className="text-sm text-zinc-600">
-                  «{query}» es una ciudad. Estas son fichas que trabajan ahí. Para
-                  una ficha nueva hace falta el nombre comercial, no la ciudad.
                 </p>
               ) : null}
             </div>
