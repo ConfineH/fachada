@@ -530,12 +530,12 @@ export function ReviewForm({
       {unlisted ? (
         <div className="mt-4 space-y-3">
           <p className="text-sm text-zinc-700">
-            Si el nombre no coincide con otra ficha y hay un domicilio de calle
-            o un enlace de Idealista o Fotocasa, la ficha sale al momento como
-            provisional. Si el nombre es dudoso, hay varias posibles o faltan
-            esos datos, una persona la revisa antes de publicarla. Una web
-            corporativa no identifica la oficina. La reseña sigue su propio
-            filtro.
+            Con un domicilio de calle o el perfil de la agencia en Idealista o
+            Fotocasa, y si el nombre no es el de una ficha de esa ciudad, sale
+            al momento como provisional. El mismo nombre en otra ciudad o en
+            otro domicilio lo revisa una persona. Una búsqueda, un anuncio o
+            una web corporativa no identifican la oficina. La reseña sigue su
+            propio filtro.
           </p>
           <label className="block text-sm font-medium text-zinc-900">
             Nombre de la inmobiliaria
@@ -571,7 +571,7 @@ export function ReviewForm({
             />
           </label>
           <label className="block text-sm font-medium text-zinc-900">
-            Enlace de Idealista o Fotocasa (opcional)
+            Perfil de la agencia en Idealista o Fotocasa (opcional)
             <input
               value={newPortal}
               onChange={(event) => setNewPortal(event.target.value)}

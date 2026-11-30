@@ -4,11 +4,12 @@ import { z } from "zod";
 
 import { isConfirmedStreetAddress } from "@/lib/domain/agency-presence";
 import { buildAgencySlug, ensureUniqueSlug } from "@/lib/domain/agency-slug";
-import { brandSlugFromName, servesCity } from "@/lib/domain/company-presence";
+import { brandSlugFromName, presenceCities, servesCity } from "@/lib/domain/company-presence";
 import {
   decideFichaIntake,
   fichaQueueNote,
   isPortalOfficeUrl,
+  pendingReviewInput,
   type FichaQueueReason,
 } from "@/lib/domain/ficha-intake";
 import {
@@ -73,6 +74,7 @@ export class ProvisionalAgencyService {
     const identified = await this.identifiedHits(listing.name);
     const decision = decideFichaIntake({
       identified,
+      city: listing.city,
       address: listing.address,
       portalUrl: listing.idealistaUrl,
     });
@@ -148,12 +150,24 @@ export class ProvisionalAgencyService {
   }
 
   private async identifiedHits(name: string) {
-    const agencies = await this.repo.listAgencies();
-    const aliases = await this.repo.listAllAliases();
-    return collectAgencyMatches(name, agencies, aliases).identified.map((hit) => ({
-      id: hit.id,
-      band: hit.band === "probable" ? ("probable" as const) : ("exact" as const),
-    }));
+    const [agencies, aliases, locations] = await Promise.all([
+      this.repo.listAgencies(),
+      this.repo.listAllAliases(),
+      this.repo.listPublishedLocations(),
+    ]);
+    return collectAgencyMatches(name, agencies, aliases).identified.flatMap((hit) => {
+      const agency = agencies.find((item) => item.id === hit.id);
+      if (!agency) return [];
+      const offices = locations.filter((location) => location.agencyId === agency.id);
+      return [{
+        id: hit.id,
+        band: hit.band === "probable" ? ("probable" as const) : ("exact" as const),
+        city: agency.city,
+        cities: presenceCities(agency, offices),
+        addresses: [agency.address, ...offices.map((location) => location.address)],
+        cif: agency.cif,
+      }];
+    });
   }
 
   private async queueFicha(
@@ -177,7 +191,7 @@ export class ProvisionalAgencyService {
       idealistaUrl: portal,
       note: fichaQueueNote(reason),
       pendingReview: {
-        input: typeof input === "object" && input ? { ...input } : {},
+        input: pendingReviewInput(input),
         evidencePath,
       },
       status: "pendiente",

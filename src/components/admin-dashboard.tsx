@@ -588,6 +588,11 @@ export function AdminDashboard({
                       Nota: {submission.note}
                     </p>
                   ) : null}
+                  {typeof submission.pendingReview?.input.narrative === "string" ? (
+                    <p className="mt-2 text-sm text-stone-700">
+                      Reseña en espera: {submission.pendingReview.input.narrative}
+                    </p>
+                  ) : null}
                 </div>
                 <div className="flex gap-2">
                   <button

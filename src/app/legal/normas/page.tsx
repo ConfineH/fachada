@@ -85,10 +85,13 @@ export default function NormasPage() {
         <li>
           Puedes editar o eliminar tu reseña desde tu cuenta. Si la editas,
           el sello de experiencia acreditada vuelve a experiencia declarada
-          y queda marcada como editada. Si el texto nuevo pasa el filtro y
-          el correo está verificado, se publica otra vez. Si no, deja de
-          verse hasta que una persona lo revise. El rol, la inmobiliaria y
-          la fecha de la experiencia no se pueden cambiar.
+          y queda marcada como editada. Se publica otra vez si el texto nuevo
+          pasa el filtro, el correo está verificado y esa reseña no tiene un
+          aviso abierto ni una restricción anterior. Un aviso abierto, aunque
+          no hubiera ocultado el original, retiene la edición hasta que se
+          cierra. Si el texto no pasa el filtro, deja de verse hasta que una
+          persona lo revise. El rol, la inmobiliaria y la fecha de la
+          experiencia no se pueden cambiar.
         </li>
       </ul>
       <h2>Licencia y autoría</h2>
@@ -103,8 +106,10 @@ export default function NormasPage() {
       </p>
       <h2>Publicación y moderación</h2>
       <p>
-        Fachada es un alojador de contenidos. Una reseña con el correo
-        verificado y sin señales de riesgo se publica en la ficha al enviarla.
+        Fachada es un alojador de contenidos. El modo vigente publica al
+        enviar: no hay una cola previa para todas las reseñas. Una reseña con
+        el correo verificado y sin señales de riesgo se publica en la ficha
+        al enviarla.
         El filtro automático rechaza enlaces, teléfonos, correos, documentos
         de identidad, cuentas bancarias e insultos: hay que corregirlos antes
         de enviar. Si el texto imputa un delito o identifica a una persona,

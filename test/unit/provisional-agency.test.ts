@@ -114,7 +114,45 @@ describe("provisional agency from a review", () => {
     expect(queued.agency).toBeNull();
     expect((await store.listAgencies()).length).toBe(before);
     const pending = await store.listAgencySubmissions();
-    expect(pending[0]?.note).toMatch(/puede ser una ficha/);
+    expect(pending[0]?.note).toMatch(/Revisar la identidad/);
+    expect(pending[0]?.pendingReview?.input).not.toHaveProperty("website");
+    expect(pending[0]?.pendingReview?.input).toMatchObject({ narrative: payload().narrative });
+  });
+
+  it("does not attribute an exact name in another city", async () => {
+    const user = await author();
+    const before = (await store.listAgencies()).length;
+    const queued = await service.publishWithReview(
+      user,
+      payload({
+        name: "Inmobiliaria Sol",
+        city: "Valencia",
+        address: "Calle Colón 8",
+      }),
+    );
+    expect(queued.queued).toBe(true);
+    expect(queued.queueReason).toBe("identity");
+    expect((await store.listAgencies()).length).toBe(before);
+  });
+
+  it("approves a queued ficha once when the action is repeated", async () => {
+    const user = await author();
+    await service.publishWithReview(
+      user,
+      payload({ name: "Oficina Doble", city: "Bilbao", address: "" }),
+    );
+    const [submission] = await store.listAgencySubmissions();
+    const [first, second] = await Promise.allSettled([
+      admin.approveAgencySubmission(submission.id),
+      admin.approveAgencySubmission(submission.id),
+    ]);
+    const fulfilled = [first, second].filter((result) => result.status === "fulfilled");
+    expect(fulfilled).toHaveLength(1);
+    const again = await admin.approveAgencySubmission(submission.id);
+    expect(again.id).toBe(fulfilled[0]?.status === "fulfilled" ? fulfilled[0].value.id : "");
+    const agencies = (await store.listAgencies()).filter((agency) => agency.name === "Oficina Doble");
+    expect(agencies).toHaveLength(1);
+    expect(await store.listReviewsByAgency(agencies[0].id)).toHaveLength(1);
   });
 
   it("publishes the review on a provisional ficha", async () => {

@@ -128,9 +128,9 @@ export default async function InquilinosPage({
               >
                 añádela y escribe tu reseña
               </Link>
-              . Si hay un domicilio o un enlace de Idealista o Fotocasa y el
-              nombre no coincide con otra ficha, sale al momento como
-              provisional. Si no, una persona la revisa.
+              . Con un domicilio o el perfil de la agencia en Idealista o
+              Fotocasa, y si el nombre no es el de una ficha de esa ciudad,
+              sale al momento como provisional. Si no, una persona la revisa.
             </p>
           )}
         </section>

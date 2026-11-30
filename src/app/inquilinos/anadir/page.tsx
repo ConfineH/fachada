@@ -40,12 +40,13 @@ export default async function AnadirInmobiliariaPage({
           Añádela y escribe tu reseña
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-zinc-600">
-          Hace falta el nombre y la ciudad. Con un domicilio de calle o un
-          enlace de Idealista o Fotocasa, y si el nombre no coincide con otra
-          ficha, sale al momento como provisional. Si el nombre es dudoso, hay
-          varias posibles o faltan esos datos, una persona la revisa antes de
-          publicarla. Una web corporativa no identifica la oficina. La reseña
-          sigue su propio filtro.
+          Hace falta el nombre y la ciudad. Con un domicilio de calle o el
+          perfil de la agencia en Idealista o Fotocasa, y si ese nombre no
+          pertenece ya a una ficha de la misma ciudad, sale al momento como
+          provisional. El mismo nombre en otra ciudad o en otro domicilio lo
+          revisa una persona. Una búsqueda, un anuncio suelto o una web
+          corporativa no identifican la oficina. La reseña sigue su propio
+          filtro.
         </p>
         <div className="mt-6">
           <ReviewForm

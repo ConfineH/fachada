@@ -263,6 +263,8 @@ export interface AgencySubmission {
   idealistaUrl?: string;
   note?: string;
   pendingReview?: PendingFichaReview;
+  /** Set while an approval is in progress. A stale claim can be taken again. */
+  approvalClaimedAt?: Date;
   status: AgencySubmissionStatus;
   createdAt: Date;
   resolvedAt?: Date;

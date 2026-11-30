@@ -81,52 +81,69 @@ export class AgencySubmissionService {
   }
 
   async approve(submissionId: string): Promise<Agency> {
-    const submission = await this.repo.findAgencySubmissionById(submissionId);
-    if (!submission) throw new AgencySubmissionError("Submission not found");
-    if (submission.status !== "pendiente") {
+    const current = await this.repo.findAgencySubmissionById(submissionId);
+    if (!current) throw new AgencySubmissionError("Submission not found");
+    const finished = await this.agencyIfAlreadyApproved(current);
+    if (finished) return finished;
+    if (current.status !== "pendiente") {
       throw new AgencySubmissionError("Submission already resolved");
     }
+    const claimed = await this.repo.tryClaimAgencySubmission(submissionId);
+    if (!claimed) {
+      const again = await this.repo.findAgencySubmissionById(submissionId);
+      const done = again ? await this.agencyIfAlreadyApproved(again) : null;
+      if (done) return done;
+      throw new AgencySubmissionError(
+        "La solicitud ya se está aprobando. Espera un momento y vuelve a intentarlo.",
+      );
+    }
 
+    const submission = (await this.repo.findAgencySubmissionById(submissionId)) ?? current;
     const existing = await this.findSameCompany(submission.name);
     let createdId: string | null = null;
     let agency: Agency;
-    if (existing) {
-      agency = existing;
-      const locations = await this.repo.listLocationsByAgency(existing.id);
-      if (
-        isConfirmedStreetAddress(submission.address) &&
-        !servesCity(existing, locations, submission.city)
-      ) {
-        const location: AgencyLocation = {
-          id: randomUUID(),
-          agencyId: existing.id,
-          kind: "branch",
-          status: "publicado",
-          address: submission.address.trim(),
-          city: submission.city.trim(),
-          postalCode: submission.postalCode.trim(),
-          createdAt: new Date(),
-        };
-        await this.repo.createLocation(location);
-      }
-    } else {
-      agency = await this.createAgencyFromSubmission(submission);
-      createdId = agency.id;
-    }
-
     try {
+      if (existing) {
+        agency = existing;
+        const locations = await this.repo.listLocationsByAgency(existing.id);
+        if (
+          isConfirmedStreetAddress(submission.address) &&
+          !servesCity(existing, locations, submission.city)
+        ) {
+          const location: AgencyLocation = {
+            id: randomUUID(),
+            agencyId: existing.id,
+            kind: "branch",
+            status: "publicado",
+            address: submission.address.trim(),
+            city: submission.city.trim(),
+            postalCode: submission.postalCode.trim(),
+            createdAt: new Date(),
+          };
+          await this.repo.createLocation(location);
+        }
+      } else {
+        agency = await this.createAgencyFromSubmission(submission);
+        createdId = agency.id;
+      }
       await this.publishQueuedReview(submission, agency);
+      submission.status = "aprobado";
+      submission.resolvedAt = new Date();
+      submission.createdAgencyId = agency.id;
+      submission.createdAgencySlug = agency.slug;
+      submission.approvalClaimedAt = undefined;
+      await this.repo.updateAgencySubmission(submission);
+      return agency;
     } catch (error) {
       if (createdId) await this.repo.deleteAgency(createdId);
+      await this.repo.releaseAgencySubmissionClaim(submissionId);
       throw error;
     }
+  }
 
-    submission.status = "aprobado";
-    submission.resolvedAt = new Date();
-    submission.createdAgencyId = agency.id;
-    submission.createdAgencySlug = agency.slug;
-    await this.repo.updateAgencySubmission(submission);
-    return agency;
+  private async agencyIfAlreadyApproved(submission: AgencySubmission) {
+    if (submission.status !== "aprobado" || !submission.createdAgencyId) return null;
+    return this.repo.findAgencyById(submission.createdAgencyId);
   }
 
   private async publishQueuedReview(submission: AgencySubmission, agency: Agency) {
@@ -136,6 +153,8 @@ export class AgencySubmissionService {
     }
     const user = await this.repo.findUserById(submission.userId);
     if (!user) throw new AgencySubmissionError("La cuenta que envió la reseña ya no existe.");
+    const own = await this.repo.listReviewsByUser(user.id);
+    if (own.some((review) => review.agencyId === agency.id && !review.deletedAt)) return;
     await this.reviews.create(
       user,
       { ...submission.pendingReview.input, agencyId: agency.id },
