@@ -968,6 +968,9 @@ export class SupabaseRepository implements Repository {
       website: submission.website ?? null,
       idealista_url: submission.idealistaUrl ?? null,
       note: submission.note ?? null,
+      ...(submission.pendingReview
+        ? { pending_review: submission.pendingReview }
+        : {}),
       status: submission.status,
       created_at: submission.createdAt.toISOString(),
       resolved_at: submission.resolvedAt?.toISOString() ?? null,
@@ -1227,6 +1230,9 @@ export class SupabaseRepository implements Repository {
       website: (row.website as string) ?? undefined,
       idealistaUrl: (row.idealista_url as string) ?? undefined,
       note: (row.note as string) ?? undefined,
+      pendingReview: row.pending_review
+        ? (row.pending_review as AgencySubmission["pendingReview"])
+        : undefined,
       status: row.status as AgencySubmission["status"],
       createdAt: new Date(row.created_at as string),
       resolvedAt: row.resolved_at

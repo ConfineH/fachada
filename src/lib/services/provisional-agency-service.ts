@@ -2,9 +2,15 @@ import { randomUUID } from "node:crypto";
 
 import { z } from "zod";
 
-import { agencyPlaceKey } from "@/lib/domain/agency-identity";
+import { isConfirmedStreetAddress } from "@/lib/domain/agency-presence";
 import { buildAgencySlug, ensureUniqueSlug } from "@/lib/domain/agency-slug";
-import { brandSlugFromName } from "@/lib/domain/company-presence";
+import { brandSlugFromName, servesCity } from "@/lib/domain/company-presence";
+import {
+  decideFichaIntake,
+  fichaQueueNote,
+  isPortalOfficeUrl,
+  type FichaQueueReason,
+} from "@/lib/domain/ficha-intake";
 import {
   collectAgencyMatches,
   nameIsCityLabel,
@@ -14,7 +20,7 @@ import {
   reviewAllowedNames,
   screenReviewText,
 } from "@/lib/domain/review-prefilter";
-import type { Agency, Review, User } from "@/lib/domain/types";
+import type { Agency, AgencyLocation, Review, User } from "@/lib/domain/types";
 import type { Repository } from "@/lib/repositories/types";
 import { ReviewError, ReviewService } from "@/lib/services/review-service";
 
@@ -26,6 +32,8 @@ const listingSchema = z.object({
     .max(120),
   city: z.string().trim().min(2, "Indica la ciudad").max(80),
   address: z.string().trim().max(180).optional(),
+  website: z.string().trim().max(300).optional(),
+  idealistaUrl: z.string().trim().max(500).optional(),
 });
 
 const textSchema = z.object({
@@ -51,11 +59,9 @@ export class ProvisionalAgencyService {
   ) {
     const listing = listingSchema.parse(input);
     const text = textSchema.parse(input);
-    const confirmNew =
-      typeof input === "object" &&
-      input !== null &&
-      "confirmNew" in input &&
-      (input as { confirmNew?: unknown }).confirmNew === true;
+    if (!user) {
+      throw new ReviewError("Account verification required");
+    }
     if (
       nameIsCityLabel(listing.name, listing.city) ||
       (await this.nameIsKnownCity(listing.name))
@@ -64,14 +70,18 @@ export class ProvisionalAgencyService {
         "Indica el nombre comercial. Una ciudad no crea una ficha.",
       );
     }
-    const existing = await this.findMatch(listing.name, listing.city);
-    if (!existing && !confirmNew) {
-      const clash = await this.identifiedNames(listing.name);
-      if (clash.length > 0) {
-        throw new ReviewError(
-          `Hay fichas que pueden ser esta inmobiliaria: ${clash.join(", ")}. Ábrelas o confirma que no es ninguna antes de crear otra.`,
-        );
-      }
+    const identified = await this.identifiedHits(listing.name);
+    const decision = decideFichaIntake({
+      identified,
+      address: listing.address,
+      portalUrl: listing.idealistaUrl,
+    });
+    const existing =
+      decision.kind === "reuse"
+        ? await this.repo.findAgencyById(decision.agencyId)
+        : null;
+    if (decision.kind === "reuse" && !existing) {
+      throw new ReviewError("No se ha podido abrir la ficha existente.");
     }
     const screen = screenReviewText({
       title: text.title,
@@ -90,10 +100,22 @@ export class ProvisionalAgencyService {
       throw new ReviewError(screen.hits.map((hit) => hit.message).join(" "));
     }
 
+    if (decision.kind === "queue") {
+      await this.queueFicha(user, listing, decision.reason, input, options.evidencePath);
+      return {
+        agency: null,
+        review: null,
+        createdAgency: false,
+        queued: true,
+        queueReason: decision.reason,
+      };
+    }
+
     let createdId: string | null = null;
     try {
       const agency = existing ?? (await this.createProvisional(listing));
       if (!existing) createdId = agency.id;
+      else await this.ensureOffice(agency, listing);
       const review = await this.reviews.create(
         user,
         {
@@ -106,6 +128,7 @@ export class ProvisionalAgencyService {
         agency,
         review,
         createdAgency: !existing,
+        queued: false,
       };
     } catch (error) {
       if (createdId) await this.repo.deleteAgency(createdId);
@@ -124,35 +147,62 @@ export class ProvisionalAgencyService {
     return locations.some((location) => normalizeAgencyName(location.city) === label);
   }
 
-  private async identifiedNames(name: string) {
+  private async identifiedHits(name: string) {
     const agencies = await this.repo.listAgencies();
     const aliases = await this.repo.listAllAliases();
-    return collectAgencyMatches(name, agencies, aliases).identified.map(
-      (hit) => hit.name,
-    );
+    return collectAgencyMatches(name, agencies, aliases).identified.map((hit) => ({
+      id: hit.id,
+      band: hit.band === "probable" ? ("probable" as const) : ("exact" as const),
+    }));
   }
 
-  private async findMatch(name: string, city: string) {
-    const key = agencyPlaceKey(name, city);
-    const nameKey = normalizeAgencyName(name);
-    const cityKey = normalizeAgencyName(city);
-    const agencies = await this.repo.listAgencies();
-    const direct = agencies.find(
-      (agency) => agencyPlaceKey(agency.name, agency.city) === key,
-    );
-    if (direct) return direct;
+  private async queueFicha(
+    user: User,
+    listing: { name: string; city: string; address?: string; idealistaUrl?: string },
+    reason: FichaQueueReason,
+    input: unknown,
+    evidencePath?: string,
+  ) {
+    const portal = isPortalOfficeUrl(listing.idealistaUrl)
+      ? listing.idealistaUrl?.trim()
+      : undefined;
+    await this.repo.createAgencySubmission({
+      id: randomUUID(),
+      userId: user.id,
+      name: listing.name.trim(),
+      city: listing.city.trim(),
+      postalCode: "",
+      address: listing.address?.trim() ?? "",
+      noPhoneOnline: true,
+      idealistaUrl: portal,
+      note: fichaQueueNote(reason),
+      pendingReview: {
+        input: typeof input === "object" && input ? { ...input } : {},
+        evidencePath,
+      },
+      status: "pendiente",
+      createdAt: new Date(),
+    });
+  }
 
-    for (const agency of agencies) {
-      if (normalizeAgencyName(agency.name) !== nameKey) continue;
-      const locations = await this.repo.listLocationsByAgency(agency.id);
-      const inCity = locations.some(
-        (location) =>
-          (!location.status || location.status === "publicado") &&
-          normalizeAgencyName(location.city) === cityKey,
-      );
-      if (inCity) return agency;
-    }
-    return null;
+  private async ensureOffice(
+    agency: Agency,
+    listing: { city: string; address?: string },
+  ) {
+    if (!isConfirmedStreetAddress(listing.address ?? "")) return;
+    const locations = await this.repo.listLocationsByAgency(agency.id);
+    if (servesCity(agency, locations, listing.city)) return;
+    const location: AgencyLocation = {
+      id: randomUUID(),
+      agencyId: agency.id,
+      kind: "branch",
+      status: "publicado",
+      address: listing.address!.trim(),
+      city: listing.city.trim(),
+      postalCode: "",
+      createdAt: new Date(),
+    };
+    await this.repo.createLocation(location);
   }
 
   private async createProvisional(listing: {
@@ -193,7 +243,9 @@ export class ProvisionalAgencyService {
 }
 
 export type ProvisionalReviewResult = {
-  agency: Agency;
-  review: Review;
+  agency: Agency | null;
+  review: Review | null;
   createdAgency: boolean;
+  queued: boolean;
+  queueReason?: FichaQueueReason;
 };

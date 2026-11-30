@@ -100,10 +100,19 @@ export default function MetodologiaPage() {
               6. Fichas de agencia
             </h2>
             <p className="mt-2">
-              Las altas las revisamos antes de publicar. Un representante puede
-              reclamar la ficha, responder reseñas y completar enlaces a
-              Idealista, Fotocasa o la web. Eso no borra valoraciones de
-              inquilinos o propietarios.
+              Si el nombre coincide de forma exacta con una sola ficha, la
+              reseña se añade a esa ficha y no se abre otra. Una ficha nueva sale al momento,
+              marcada como provisional, cuando
+              el nombre comercial no es una ciudad, hay una ciudad y un
+              domicilio de calle o un enlace de Idealista o Fotocasa, y ese
+              nombre no tiene otra ficha exacta ni varias posibles. Si la
+              identidad es dudosa, la coincidencia es ambigua o faltan esos
+              datos, una persona la revisa antes de publicarla. Una web
+              corporativa no distingue una oficina. Eso no cambia cómo se
+              publica o se retira una reseña. Un representante puede reclamar
+              la ficha, responder reseñas y completar enlaces a Idealista,
+              Fotocasa o la web. Eso no borra valoraciones de inquilinos o
+              propietarios.
             </p>
           </div>
           <div id="marca">

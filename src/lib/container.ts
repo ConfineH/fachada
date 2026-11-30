@@ -42,8 +42,12 @@ export const authService = new AuthService(
   exposeEmailDevCode,
 );
 export const agencyService = new AgencyService(repo, email);
-export const agencySubmissionService = new AgencySubmissionService(repo, email);
 export const reviewService = new ReviewService(repo, email);
+export const agencySubmissionService = new AgencySubmissionService(
+  repo,
+  email,
+  reviewService,
+);
 export const provisionalAgencyService = new ProvisionalAgencyService(
   repo,
   reviewService,

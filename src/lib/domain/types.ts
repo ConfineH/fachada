@@ -244,6 +244,11 @@ export interface ContentNotice {
   appealDecisionReason?: string;
 }
 
+export interface PendingFichaReview {
+  input: Record<string, unknown>;
+  evidencePath?: string;
+}
+
 export interface AgencySubmission {
   id: string;
   userId: string;
@@ -257,6 +262,7 @@ export interface AgencySubmission {
   website?: string;
   idealistaUrl?: string;
   note?: string;
+  pendingReview?: PendingFichaReview;
   status: AgencySubmissionStatus;
   createdAt: Date;
   resolvedAt?: Date;

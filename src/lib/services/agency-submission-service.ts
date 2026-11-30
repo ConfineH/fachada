@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { isConfirmedStreetAddress } from "@/lib/domain/agency-presence";
 import { buildAgencySlug } from "@/lib/domain/agency-slug";
 import { brandSlugFromName, companyKey, servesCity } from "@/lib/domain/company-presence";
 import { isAccountVerified } from "@/lib/domain/identity";
@@ -8,6 +9,7 @@ import { agencySubmissionInputSchema } from "@/lib/domain/validation";
 import { notifyModerationQueue } from "@/lib/ops/moderation-alert";
 import type { Repository } from "@/lib/repositories/types";
 import type { EmailProvider } from "@/lib/services/email-provider";
+import type { ReviewService } from "@/lib/services/review-service";
 
 export class AgencySubmissionError extends Error {
   constructor(message: string) {
@@ -20,6 +22,7 @@ export class AgencySubmissionService {
   constructor(
     private readonly repo: Repository,
     private readonly email?: EmailProvider,
+    private readonly reviews?: ReviewService,
   ) {}
 
   async submit(user: User | undefined, input: unknown): Promise<AgencySubmission> {
@@ -85,9 +88,15 @@ export class AgencySubmissionService {
     }
 
     const existing = await this.findSameCompany(submission.name);
+    let createdId: string | null = null;
+    let agency: Agency;
     if (existing) {
+      agency = existing;
       const locations = await this.repo.listLocationsByAgency(existing.id);
-      if (!servesCity(existing, locations, submission.city)) {
+      if (
+        isConfirmedStreetAddress(submission.address) &&
+        !servesCity(existing, locations, submission.city)
+      ) {
         const location: AgencyLocation = {
           id: randomUUID(),
           agencyId: existing.id,
@@ -96,18 +105,45 @@ export class AgencySubmissionService {
           address: submission.address.trim(),
           city: submission.city.trim(),
           postalCode: submission.postalCode.trim(),
-          note: submission.note,
           createdAt: new Date(),
         };
         await this.repo.createLocation(location);
       }
-      submission.status = "aprobado";
-      submission.resolvedAt = new Date();
-      submission.createdAgencyId = existing.id;
-      submission.createdAgencySlug = existing.slug;
-      await this.repo.updateAgencySubmission(submission);
-      return existing;
+    } else {
+      agency = await this.createAgencyFromSubmission(submission);
+      createdId = agency.id;
     }
+
+    try {
+      await this.publishQueuedReview(submission, agency);
+    } catch (error) {
+      if (createdId) await this.repo.deleteAgency(createdId);
+      throw error;
+    }
+
+    submission.status = "aprobado";
+    submission.resolvedAt = new Date();
+    submission.createdAgencyId = agency.id;
+    submission.createdAgencySlug = agency.slug;
+    await this.repo.updateAgencySubmission(submission);
+    return agency;
+  }
+
+  private async publishQueuedReview(submission: AgencySubmission, agency: Agency) {
+    if (!submission.pendingReview) return;
+    if (!this.reviews) {
+      throw new AgencySubmissionError("No se puede publicar la reseña en cola.");
+    }
+    const user = await this.repo.findUserById(submission.userId);
+    if (!user) throw new AgencySubmissionError("La cuenta que envió la reseña ya no existe.");
+    await this.reviews.create(
+      user,
+      { ...submission.pendingReview.input, agencyId: agency.id },
+      { evidencePath: submission.pendingReview.evidencePath },
+    );
+  }
+
+  private async createAgencyFromSubmission(submission: AgencySubmission) {
 
     const baseSlug = buildAgencySlug(submission.name);
     const slugFinal = await this.resolveUniqueSlug(baseSlug);
@@ -134,13 +170,6 @@ export class AgencySubmissionService {
     };
 
     await this.repo.createAgency(agency);
-
-    submission.status = "aprobado";
-    submission.resolvedAt = new Date();
-    submission.createdAgencyId = agency.id;
-    submission.createdAgencySlug = agency.slug;
-    await this.repo.updateAgencySubmission(submission);
-
     return agency;
   }
 
